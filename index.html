@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Banana Cryptographic Archive - Version 3 (Quantum Graph Edition)</title>
+    <style>
+        :root {
+            --primary-yellow: #f1c40f;
+            --dark-yellow: #f39c12;
+            --bg-dark: #0f0f12;
+            --panel-bg: #16161a;
+            --border-color: #2a2a35;
+            --text-light: #e0e0e6;
+            --text-muted: #a0a0aa;
+            --terminal-green: #2ecc71;
+            --error-red: #e74c3c;
+            --node-ml: #a881af;
+            --node-banana: #ffd54f;
+            --node-wiki: #4db6ac;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            padding: 20px;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 25px;
+            background: linear-gradient(135deg, #1e1e24, var(--panel-bg));
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            margin-bottom: 25px;
+            border: 2px solid var(--border-color);
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            color: var(--primary-yellow);
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .version-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(241, 196, 15, 0.1);
+            border: 1px solid var(--primary-yellow);
+            color: var(--primary-yellow);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-family: monospace;
+        }
+
+        /* --- VAULT INTERFACE --- */
+        .vault-container {
+            background: var(--panel-bg);
+            max-width: 1200px;
+            margin: 0 auto 25px auto;
+            padding: 25px;
+            border-radius: 16px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .vault-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 25px;
+            align-items: center;
+        }
+
+        @media (max-width: 900px) {
+            .vault-layout { grid-template-columns: 1fr; }
+        }
+
+        .vault-info-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .vault-header {
+            color: var(--primary-yellow);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vault-instructions {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.02);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-yellow);
+        }
+
+        .vault-instructions strong {
+            color: var(--text-light);
+        }
+
+        .game-screen {
+            background: #000;
+            border: 2px solid #222;
+            border-radius: 12px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            min-height: 180px;
+        }
+
+        .number-stream {
+            font-size: 5.5rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            color: var(--primary-yellow);
+            text-shadow: 0 0 20px rgba(241, 196, 15, 0.6);
+            transition: color 0.1s ease;
+            user-select: none;
+        }
+
+        .number-stream.success-flash {
+            color: var(--terminal-green) !important;
+            text-shadow: 0 0 25px rgba(46, 204, 113, 0.8) !important;
+        }
+
+        .target-badge {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            background: #c0392b;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* Cooldown Progress Overlay */
+        .cooldown-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: var(--error-red);
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 5px;
+        }
+
+        .vault-btn {
+            background: var(--primary-yellow);
+            color: #111;
+            border: none;
+            padding: 14px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            flex: 1;
+        }
+
+        .vault-btn:hover:not(:disabled) {
+            background: #f39c12;
+            transform: translateY(-1px);
+        }
+
+        .vault-btn:disabled {
+            background: #25252b;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        .status-message {
+            font-size: 0.9rem;
+            font-family: monospace;
+            min-height: 20px;
+            color: var(--text-muted);
+        }
+
+        .decrypted-vault {
+            display: none;
+            background: rgba(46, 204, 113, 0.05);
+            border: 1px solid var(--terminal-green);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .decrypted-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--terminal-green);
+            font-family: monospace;
+            white-space: pre-line;
+        }
+
+        /* --- TWO-COLUMN BOTTOM LAYOUT --- */
+        .main-layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1.3fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 850px) {
+            .main-layout { grid-template-columns: 1fr; }
+        }
+
+        .panel-box {
+            background: var(--panel-bg);
+            border-radius: 16px;
+            padding: 25px;
+            border: 2px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--primary-yellow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* --- GENUINE CANVAS GRAPH VIEW ENGINE --- */
+        .graph-wrapper {
+            position: relative;
+            background: #0b0b0d;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .graph-meta-top {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: rgba(0,0,0,0.3);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--text-muted);
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 340px;
+            cursor: grab;
+        }
+
+        .canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .graph-breadcrumbs {
+            padding: 10px 15px;
+            background: rgba(0,0,0,0.2);
+            border-top: 1px solid var(--border-color);
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .graph-breadcrumbs span {
+            color: var(--primary-yellow);
+        }
+
+        /* Local Directory Logs Styling */
+        .directory-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .directory-item {
+            background: rgba(255,255,255,0.01);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+
+        .directory-item:hover {
+            background: rgba(255,255,255,0.03);
+        }
+
+        .directory-item strong {
+            color: var(--primary-yellow);
+            display: block;
+            margin-bottom: 2px;
+            font-size: 0.95rem;
+        }
+
+        .directory-item p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="version-badge">v3.0-CORE</div>
+        <h1>The Grand Banana Archive</h1>
+        <p>Quantum Cluster Stream & Infinite Canvas Topologies</p>
+    </header>
+
+    <!-- INTERACTIVE CRYPTO DECRYPTION VAULT -->
+    <div class="vault-container">
+        <div class="vault-layout">
+            
+            <div class="vault-info-panel">
+                <div class="vault-header">🔒 Quantum Potassium Vault Control</div>
+                <div class="vault-instructions">
+                    The local transcript matrix is isolated. Sync your capture interrupt at the precise window the generator drops onto target core index <strong>67</strong>.<br>
+                    <strong>If you get 67 you will get the hint for sure</strong> - structural mechanics require absolute capture synchronization[cite: 4].
+                </div>
+                <div class="status-message" id="statusBox">System Online. Signal ready.</div>
+                
+                <div class="game-controls">
+                    <button class="vault-btn" id="actionBtn" onclick="attemptCapture()">Capture Sequence</button>
+                    <button class="vault-btn" id="resetBtn" onclick="resetVault()" style="display:none; background:#444; color:#fff;">Relock System</button>
+                </div>
+            </div>
+
+            <div class="game-screen">
+                <div class="target-badge">TARGET: 67</div>
+                <div class="number-stream" id="streamBox">--</div>
+                <div class="cooldown-overlay" id="cooldownProgress"></div>
+            </div>
+
+        </div>
+
+        <div class="decrypted-vault" id="decryptedBox">
+            <div style="font-weight: bold; text-transform: uppercase; color: var(--text-light); margin-bottom: 5px; font-size:0.8rem; font-family: monospace;">🔓 Decryption Stream Verified:</div>
+            <div class="decrypted-text" id="transcriptOutput"></div>
+        </div>
+    </div>
+
+    <!-- MAIN TWO-COLUMN BOTTOM LAYOUT -->
+    <div class="main-layout">
+        
+        <!-- Left Column: Standard Directory Checklist -->
+        <div class="panel-box">
+            <h2 class="panel-title">System Directory Logs</h2>
+            <ul class="directory-list">
+                <li class="directory-item">
+                    <strong>Cavendish Standard</strong>
+                    <p>Baseline global unit configuration calibration node[cite: 4].</p>
+                </li>
+                <li class="directory-item">
+                    <strong>Gros Michel Isoform</strong>
+                    <p>Vintage high-ester flavor arrays preserved pre-1950[cite: 4].</p>
+                </li>
+                <li class="directory-item">
+                    <strong>Blue Java Cluster</strong>
+                    <p>Refractive skin anomaly tracking vanilla matrix variants[cite: 4].</p>
+                </li>
+                <li class="directory-item">
+                    <strong>Plantain Logic</strong>
+                    <p>Raw high-starch processing arrays. Structural thermal shifts required[cite: 4].</p>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Right Column: True Canvas Knowledge Graph View -->
+        <div class="panel-box">
+            <h2 class="panel-title">
+                Obsidian Graph Topology
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace; font-weight: normal;">Interactive Sandbox</span>
+            </h2>
+            
+            <div class="graph-wrapper">
+                <div class="graph-meta-top">
+                    <span id="graphCluster">cluster: root_directory</span>
+                    <span id="graphCount">nodes: --</span>
+                </div>
+
+                <!-- True Canvas Simulator Interactive Container -->
+                <div class="canvas-container" id="canvasContainer">
+                    <canvas id="graphCanvas"></canvas>
+                </div>
+
+                <div class="graph-breadcrumbs" id="breadcrumbBox">
+                    path: root://
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        &copy; 2026 The Banana Multiverse Inc. | Infinite Topology Engine Engine Active[cite: 2, 4].
+    </footer>
+
+    <script>
+        // --- VAULT CORE GAME MECHANICS ---
+        const OBFUSCATED_PAYLOAD = "YmFiYWJhIGJhbmEgYmFiYSBuYSBiYW5hIG5hbmEgYmFuYQpiYWJhYmEgYmEgbmFiYSBiYWJhYmEgYmEgYmFiYSBuYWJhbmFiYW5hbmE="; //[cite: 3, 4]
+        
+        let currentNumber = 0;
+        let streamInterval = null;
+        let penaltyTracking = 0; // The 't' counter for misclicks[cite: 4]
+        let cooldownActive = false;
+
+        const TARGET = 67; //[cite: 3, 4]
+        const GENERATOR_SPEED = 1234; // Accelerated to switch every 0.5 seconds[cite: 4]
+
+        const streamBox = document.getElementById('streamBox');
+        const statusBox = document.getElementById('statusBox');
+        const actionBtn = document.getElementById('actionBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const decryptedBox = document.getElementById('decryptedBox');
+        const transcriptOutput = document.getElementById('transcriptOutput');
+        const cooldownProgress = document.getElementById('cooldownProgress');
+
+        function startStream() {
+            if (streamInterval) clearInterval(streamInterval);
+            streamInterval = setInterval(() => {
+                currentNumber = Math.floor(Math.random() * 50) + 25;
+                streamBox.textContent = currentNumber;
+            }, GENERATOR_SPEED);
+        }
+
+        function attemptCapture() {
+            if (cooldownActive) return;
+            clearInterval(streamInterval);
+
+            if (currentNumber === TARGET) {
+                // Success Path
+                penaltyTracking = 0; // Clear index[cite: 4]
+                streamBox.classList.add('success-flash');
+                statusBox.style.color = "var(--terminal-green)";
+                statusBox.textContent = "✔ SEQUENCE SYNCHRONIZED. EXTRACTION COMPLETE.";
+                actionBtn.disabled = true;
+                
+                const decodedText = atob(OBFUSCATED_PAYLOAD); //[cite: 4]
+                setTimeout(() => {
+                    decryptedBox.style.display = "block";
+                    transcriptOutput.textContent = decodedText;
+                    resetBtn.style.display = "inline-block";
+                }, 300);
+            } else {
+                // Failure / Misclick Path[cite: 4]
+                penaltyTracking++; // Increment 't'[cite: 4]
+                cooldownActive = true;
+                actionBtn.disabled = true;
+                streamBox.style.color = "var(--error-red)";
+
+                // Linear Penalty Equation: 5 + 0.5 * t seconds[cite: 4]
+                const penaltySeconds = 5 + (0.5 * penaltyTracking); 
+                const totalMs = penaltySeconds * 1000;
+                let msElapsed = 0;
+
+                statusBox.style.color = "var(--error-red)";
+                statusBox.textContent = `❌ INTERRUPT MISALIGNED (t=${penaltyTracking}). Containment lock active.`;
+
+                // Sub-second precision loop for linear bar animation
+                const animationInterval = setInterval(() => {
+                    msElapsed += 50;
+                    const percentComplete = (msElapsed / totalMs) * 100;
+                    cooldownProgress.style.width = `${100 - percentComplete}%`;
+
+                    statusBox.textContent = `❌ MISALIGNED (Misclick #${penaltyTracking}). Lockout active: ${((totalMs - msElapsed)/1000).toFixed(1)}s remaining[cite: 4]`;
+
+                    if (msElapsed >= totalMs) {
+                        clearInterval(animationInterval);
+                        cooldownActive = false;
+                        actionBtn.disabled = false;
+                        cooldownProgress.style.width = "0%";
+                        streamBox.style.color = "var(--primary-yellow)";
+                        statusBox.style.color = varTextMuted();
+                        statusBox.textContent = "System re-aligned. Resuming generator stream.";
+                        startStream();
+                    }
+                }, 50);
+            }
+        }
+
+        function varTextMuted() { return getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim(); }
+
+        function resetVault() {
+            penaltyTracking = 0; // Reset consecutive index[cite: 4]
+            cooldownActive = false;
+            decryptedBox.style.display = "none";
+            resetBtn.style.display = "none";
+            actionBtn.disabled = false;
+            streamBox.classList.remove('success-flash');
+            streamBox.style.color = "var(--primary-yellow)";
+            statusBox.style.color = varTextMuted();
+            statusBox.textContent = "System Online. Stream ready.";
+            cooldownProgress.style.width = "0%";
+            startStream();
+        }
+
+
+        // --- OBSIDIAN INTERACTIVE CANVAS GRAPH ENGINE (VERSION 3 EXCLUSIVE) ---
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        const mlPrefixes = ["Stochastic", "Backpropagation", "Gradient", "Convolutional", "Transformer", "Latent", "Markov", "Recurrent", "Hyper-dimensional", "Bayesian", "Riemannian"]; //[cite: 4]
+        const bananaCrossovers = ["Peel Manifolds", "Potassium Optimization", "Musa Topologies", "Cavendish Convergence", "Chlorophyll Functions", "Attention Vectors", "Loss Functions"]; //[cite: 4]
+        const externalCurlingLinks = ["Wikipedia Core", "Banana Symphony", "Minion Linguistics", "Honduras Breeding", "Potassium Physics", "Global Musaceae"]; //[cite: 4]
+
+        let currentPath = ["root"];
+        let graphNodes = [];
+        let centerNode = null;
+
+        // Resize handler for high DPI screens
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+
+        class Node {
+            constructor(label, type, x, y, radius = 40) {
+                this.label = label;
+                this.type = type; // 'center', 'ml', 'banana', 'wiki'
+                this.x = x;
+                this.y = y;
+                this.targetX = x;
+                this.targetY = y;
+                this.radius = radius;
+                this.color = this.getColorType(type);
+                this.angleOffset = Math.random() * Math.PI * 2;
+            }
+
+            getColorType(type) {
+                const styles = getComputedStyle(document.documentElement);
+                if (type === 'center') return styles.getPropertyValue('--primary-yellow').trim();
+                if (type === 'ml') return styles.getPropertyValue('--node-ml').trim();
+                if (type === 'banana') return styles.getPropertyValue('--node-banana').trim();
+                return styles.getPropertyValue('--node-wiki').trim();
+            }
+
+            update() {
+                // Gentle floating ambient animation inside the node system
+                this.angleOffset += 0.015;
+                const driftX = Math.cos(this.angleOffset) * 0.3;
+                const driftY = Math.sin(this.angleOffset) * 0.3;
+
+                // Move smoothly to target physics coordinates
+                this.x += (this.targetX - this.x) * 0.08 + driftX;
+                this.y += (this.targetY - this.y) * 0.08 + driftY;
+            }
+
+            draw() {
+                // Core Node Shadow Glow
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius + 4, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fill();
+
+                // Core Outer Border Ring
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#1c1c22';
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = this.type === 'center' ? 3 : 1.5;
+                ctx.fill();
+                ctx.stroke();
+
+                // Text string wrapping logic
+                ctx.fillStyle = this.type === 'center' ? '#fff' : '#d2d2db';
+                ctx.font = this.type === 'center' ? 'bold 11px monospace' : '10px monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // Truncate labels neatly to avoid text overflow inside nodes
+                let txt = this.label;
+                if (txt.length > 14) txt = txt.substring(0, 12) + "..";
+                ctx.fillText(txt, this.x, this.y);
+            }
+        }
+
+        function generateProceduralGraph(centerLabel) {
+            resizeCanvas();
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            graphNodes = [];
+            
+            // Re-establish center node
+            centerNode = new Node(centerLabel, 'center', cx, cy, 50);
+            graphNodes.push(centerNode);
+
+            // Dynamically calculate cluster quantity[cite: 4]
+            const totalNodes = 6 + Math.floor(Math.random() * 5);
+            
+            for (let i = 0; i < totalNodes; i++) {
+                let label = "";
+                let type = "ml";
+
+                const randType = Math.random();
+                if (randType < 0.4) {
+                    const pfx = mlPrefixes[Math.floor(Math.random() * mlPrefixes.length)];
+                    const bna = bananaCrossovers[Math.floor(Math.random() * bananaCrossovers.length)];
+                    label = `${pfx} ${bna.split(' ')[0]}`; //[cite: 4]
+                    type = "ml";
+                } else if (randType < 0.75) {
+                    const bna1 = bananaCrossovers[Math.floor(Math.random() * bananaCrossovers.length)];
+                    label = `${bna1}`; //[cite: 4]
+                    type = "banana";
+                } else {
+                    const ext = externalCurlingLinks[Math.floor(Math.random() * externalCurlingLinks.length)];
+                    label = `➜ ${ext}`; //[cite: 4]
+                    type = "wiki";
+                }
+
+                // Distribute sibling nodes radially around center matrix
+                const angle = (i / totalNodes) * Math.PI * 2;
+                const radiusDist = 110 + Math.random() * 35;
+                const startX = cx + Math.cos(angle) * (radiusDist + 100); // Fly in effect
+                const startY = cy + Math.sin(angle) * (radiusDist + 100);
+                
+                const node = new Node(label, type, startX, startY, 44);
+                node.targetX = cx + Math.cos(angle) * radiusDist;
+                node.targetY = cy + Math.sin(angle) * radiusDist;
+
+                graphNodes.push(node);
+            }
+
+            // Update DOM text arrays
+            document.getElementById('graphCluster').textContent = `cluster: ${centerLabel.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+            document.getElementById('graphCount').textContent = `links: ${totalNodes}`;
+            document.getElementById('breadcrumbBox').innerHTML = `path: <span>${currentPath.join(" ➜ ")}</span>`; //[cite: 4]
+        }
+
+        function walkToNode(targetNode) {
+            if (currentPath.length > 4) currentPath.shift(); // Evacuate overflow paths[cite: 4]
+            currentPath.push(targetNode.label.replace("➜ ", "")); //[cite: 4]
+            generateProceduralGraph(targetNode.label);
+        }
+
+        // Click detection coordination inside canvas bounds
+        canvas.addEventListener('click', function(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            // Loop checking if any node collision boundary targets click
+            for (let node of graphNodes) {
+                if (node === centerNode) continue; // Ignore re-clicking structural root
+                const dist = Math.hypot(node.x - clickX, node.y - clickY);
+                if (dist < node.radius) {
+                    walkToNode(node);
+                    break;
+                }
+            }
+        });
+
+        // Frame execution engine
+        function renderLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw link connections first so they run below node text boundaries
+            if (centerNode) {
+                for (let node of graphNodes) {
+                    if (node === centerNode) continue;
+                    ctx.beginPath();
+                    ctx.moveTo(centerNode.x, centerNode.y);
+                    ctx.lineTo(node.x, node.y);
+                    ctx.strokeStyle = '#2a2a35';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+
+            // Update and draw structural layers
+            for (let node of graphNodes) {
+                node.update();
+                node.draw();
+            }
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        // Layout responsiveness handler
+        window.addEventListener('resize', () => {
+            if (centerNode) generateProceduralGraph(centerNode.label);
+        });
+
+        // Initialize engine setups
+        startStream(); //[cite: 4]
+        generateProceduralGraph("Root Directory");
+        renderLoop();
+    </script>
+</body>
+</html>
